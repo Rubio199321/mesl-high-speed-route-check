@@ -1,0 +1,115 @@
+# Mihomo (Clash Meta) 跨境办公与开发分流分组模板
+# 使用前请将 proxy-providers.mesl-sub.url 替换为你的有效订阅地址
+
+mixed-port: 7890
+allow-lan: false
+mode: rule
+log-level: warning
+ipv6: false
+unified-delay: true
+tcp-concurrent: true
+
+dns:
+  enable: true
+  enhanced-mode: fake-ip
+  fake-ip-range: 198.18.0.1/16
+  default-nameserver:
+    - 223.5.5.5
+    - 119.29.29.29
+  nameserver:
+    - https://dns.alidns.com/dns-query
+    - https://doh.pub/dns-query
+  fallback:
+    - https://1.1.1.1/dns-query
+    - https://dns.google/dns-query
+  fallback-filter:
+    geoip: true
+    geoip-code: CN
+    ipcidr:
+      - 240.0.0.0/4
+
+proxy-providers:
+  mesl-sub:
+    type: http
+    url: "https://example.invalid/replace-with-your-subscription"
+    path: ./providers/mesl-sub.yaml
+    interval: 3600
+    health-check:
+      enable: true
+      interval: 300
+      url: https://www.gstatic.com/generate_204
+
+proxy-groups:
+  - name: "DEV-CODE"
+    type: url-test
+    use:
+      - mesl-sub
+    filter: "(?i)(香港|HK|日本|JP|新加坡|SG)"
+    url: https://www.gstatic.com/generate_204
+    interval: 300
+    tolerance: 40
+
+  - name: "AI-API"
+    type: fallback
+    use:
+      - mesl-sub
+    filter: "(?i)(日本|JP|新加坡|SG|美国|US|台湾|TW)"
+    url: https://www.gstatic.com/generate_204
+    interval: 300
+
+  - name: "MEETING-LOW-JITTER"
+    type: url-test
+    use:
+      - mesl-sub
+    filter: "(?i)(香港|HK|新加坡|SG|日本|JP)"
+    url: https://www.gstatic.com/generate_204
+    interval: 180
+    tolerance: 25
+
+  - name: "RESIDENTIAL-EXIT"
+    type: select
+    use:
+      - mesl-sub
+    filter: "(?i)(家宽|ISP|原生|Residential)"
+    proxies:
+      - AI-API
+
+  - name: "DEFAULT-OUT"
+    type: select
+    proxies:
+      - DEV-CODE
+      - AI-API
+      - MEETING-LOW-JITTER
+      - RESIDENTIAL-EXIT
+      - DIRECT
+
+rules:
+  # 本地局域网与企业内网直连
+  - IP-CIDR,127.0.0.0/8,DIRECT,no-resolve
+  - IP-CIDR,10.0.0.0/8,DIRECT,no-resolve
+  - IP-CIDR,172.16.0.0/12,DIRECT,no-resolve
+  - IP-CIDR,192.168.0.0/16,DIRECT,no-resolve
+
+  # 代码托管、容器镜像与开发文档走低延迟组
+  - DOMAIN-SUFFIX,github.com,DEV-CODE
+  - DOMAIN-SUFFIX,githubusercontent.com,DEV-CODE
+  - DOMAIN-SUFFIX,npmjs.org,DEV-CODE
+  - DOMAIN-SUFFIX,pypi.org,DEV-CODE
+  - DOMAIN-SUFFIX,docker.io,DEV-CODE
+  - DOMAIN-SUFFIX,cloudflare.com,DEV-CODE
+
+  # AI 工具与接口走独立回退组，避免频繁跳区
+  - DOMAIN-SUFFIX,openai.com,AI-API
+  - DOMAIN-SUFFIX,anthropic.com,AI-API
+  - DOMAIN-SUFFIX,claude.ai,AI-API
+  - DOMAIN-SUFFIX,googleapis.com,AI-API
+
+  # 跨国会议与协作工具走低抖动组
+  - DOMAIN-SUFFIX,zoom.us,MEETING-LOW-JITTER
+  - DOMAIN-SUFFIX,slack.com,MEETING-LOW-JITTER
+  - DOMAIN-SUFFIX,notion.so,MEETING-LOW-JITTER
+  - DOMAIN-SUFFIX,figma.com,MEETING-LOW-JITTER
+
+  # 国内流量直连，兜底走默认组
+  - GEOIP,CN,DIRECT
+  - MATCH,DEFAULT-OUT
