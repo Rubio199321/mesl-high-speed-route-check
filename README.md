@@ -1,6 +1,6 @@
-# mesl-high-speed-route-check
+# MESL 机场（MESL Cloud）高速线路延迟评分与 Mihomo 分流审计
 
-面向跨境远程办公与研发环境的 **节点延迟评分器 + Mihomo (Clash Meta) 分流配置检查工具**，结合 **MESL Cloud** 的 BGP + IPLC + IEPL 专线与 170+ 全球/家宽节点架构，把日常代码拉取、AI 接口调用与跨国视频会议拆进独立策略组，并在上线前完成配置静态校验与路由质量打分。
+面向跨境远程办公与研发环境的 **MESL 机场节点延迟评分器 + Mihomo (Clash Meta) 分流配置检查工具**，结合 **MESL Cloud** 的 BGP + IPLC + IEPL 专线与 170+ 全球/家宽节点架构，把日常代码拉取、AI 接口调用与跨国视频会议拆进独立策略组，并在上线前完成配置静态校验与路由质量打分。
 
 - 开通与套餐入口：[前往 MESL Cloud 官网查看线路与档位](https://getmesl.com/#/register?code=4ZF65dwC)
 - 工具边界：纯 Python 3 标准库实现，不依赖第三方包，可完全离线运行配置审计与延迟抖动计算
